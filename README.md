@@ -76,7 +76,7 @@ go-fiber-starter/
 
 ### Prerequisites
 
-1. Install [Go](https://golang.org/dl/) (version 1.25 or higher)
+1. Install [Go](https://golang.org/dl/) (version 1.25.11 or higher)
 2. Clone this repository
 
 ```bash
@@ -150,7 +150,7 @@ scripts\dev.bat
 1. Build and start the container
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 2. Access the application

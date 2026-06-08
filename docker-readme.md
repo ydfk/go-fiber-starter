@@ -18,13 +18,13 @@ docker run -d -p 25610:25610 --name go-fiber-api go-fiber-starter
 
 ```bash
 # 构建并启动服务
-docker-compose up -d
+docker compose up -d
 
 # 查看日志
-docker-compose logs -f
+docker compose logs -f
 
 # 停止服务
-docker-compose down
+docker compose down
 ```
 
 ## 配置说明

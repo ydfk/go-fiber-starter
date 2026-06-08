@@ -1,6 +1,6 @@
 # 使用多阶段构建
 # 第一阶段：构建阶段
-FROM golang:1.24-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 # 设置工作目录
 WORKDIR /app
@@ -18,10 +18,10 @@ RUN go mod download
 COPY . .
 
 # 构建应用
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main ./cmd
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o main ./cmd
 
 # 第二阶段：运行阶段
-FROM alpine:latest
+FROM alpine:3.23
 
 # 安装基本工具和CA证书
 RUN apk --no-cache add ca-certificates tzdata

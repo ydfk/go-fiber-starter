@@ -74,7 +74,7 @@ go-fiber-starter/
 
 ### 准备工作
 
-1. 安装 [Go](https://golang.org/dl/) (版本 1.25 或更高)
+1. 安装 [Go](https://golang.org/dl/) (版本 1.25.11 或更高)
 2. 克隆本仓库
 
 ```bash
@@ -148,7 +148,7 @@ scripts\dev.bat
 1. 构建并启动容器
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 2. 访问应用

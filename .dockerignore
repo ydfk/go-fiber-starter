@@ -4,6 +4,11 @@
 
 # 二进制文件和构建产物
 /main
+/bin
+/tmp
+/.gocache
+/.gomodcache
+/.worktrees
 
 # 日志文件
 /log/*
