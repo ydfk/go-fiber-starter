@@ -8,16 +8,40 @@
 package auth
 
 import (
-	"github.com/gofiber/fiber/v3"
+	"net/http"
+
+	"github.com/danielgtaylor/huma/v2"
 )
 
-func RegisterUnProtectedRoutes(router *fiber.App) {
-	grp := router.Group("/api/auth")
-	grp.Post("/register", Register)
-	grp.Post("/login", Login)
-}
+func RegisterRoutes(api huma.API) {
+	huma.Register(api, huma.Operation{
+		OperationID:   "register-user",
+		Method:        http.MethodPost,
+		Path:          "/api/auth/register",
+		Summary:       "注册用户",
+		Tags:          []string{"认证"},
+		DefaultStatus: http.StatusCreated,
+		Errors:        []int{http.StatusConflict, http.StatusInternalServerError},
+	}, Register)
 
-func RegisterRoutes(router fiber.Router) {
-	grp := router.Group("/auth")
-	grp.Get("/profile", Profile)
+	huma.Register(api, huma.Operation{
+		OperationID: "login-user",
+		Method:      http.MethodPost,
+		Path:        "/api/auth/login",
+		Summary:     "用户登录",
+		Tags:        []string{"认证"},
+		Errors:      []int{http.StatusUnauthorized, http.StatusInternalServerError},
+	}, Login)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "get-user-profile",
+		Method:      http.MethodGet,
+		Path:        "/api/auth/profile",
+		Summary:     "获取当前用户",
+		Tags:        []string{"认证"},
+		Security: []map[string][]string{
+			{BearerAuthScheme: {}},
+		},
+		Errors: []int{http.StatusUnauthorized, http.StatusNotFound, http.StatusInternalServerError},
+	}, Profile)
 }

@@ -4,17 +4,13 @@ import (
 	"errors"
 	"time"
 
-	jwtware "github.com/gofiber/contrib/v3/jwt"
-	"github.com/gofiber/fiber/v3"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	model "go-fiber-starter/internal/model/user"
 	"go-fiber-starter/pkg/config"
-	"go-fiber-starter/pkg/db"
 )
 
 func GenerateJWT(user *model.User) (string, error) {
-	// 自定义声明：除了标准的 exp，还加载你的业务字段
 	claims := jwt.MapClaims{
 		"user_id":   user.Id,
 		"user_name": user.Username,
@@ -24,48 +20,23 @@ func GenerateJWT(user *model.User) (string, error) {
 	return token.SignedString([]byte(config.Current.Jwt.Secret))
 }
 
-func CurrentUser(c fiber.Ctx) (user *model.User, err error) {
-	token := jwtware.FromContext(c)
-	if token == nil {
-		token = tokenFromLocals(c)
-	}
-	if token == nil {
-		return nil, errors.New("no jwt token in context")
-	}
-	if !token.Valid {
-		return nil, errors.New("invalid jwt token")
+func AuthenticateJWT(tokenString string) (string, error) {
+	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (any, error) {
+		if token.Method != jwt.SigningMethodHS256 {
+			return nil, errors.New("不支持的 JWT 签名算法")
+		}
+		return []byte(config.Current.Jwt.Secret), nil
+	}, jwt.WithExpirationRequired())
+	if err != nil || !token.Valid {
+		return "", errors.New("JWT 无效或已过期")
 	}
 
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
-		return nil, errors.New("invalid jwt claims")
+		return "", errors.New("JWT 声明无效")
 	}
 
-	userId, err := parseUserIDClaim(claims)
-	if err != nil {
-		return nil, err
-	}
-
-	dbUser, err := db.GetUserById(userId)
-	if err != nil {
-		return nil, err
-	}
-
-	return &dbUser, nil
-}
-
-func tokenFromLocals(c fiber.Ctx) *jwt.Token {
-	raw := c.Locals("user")
-	if raw == nil {
-		return nil
-	}
-
-	token, ok := raw.(*jwt.Token)
-	if !ok {
-		return nil
-	}
-
-	return token
+	return parseUserIDClaim(claims)
 }
 
 func parseUserIDClaim(claims jwt.MapClaims) (string, error) {

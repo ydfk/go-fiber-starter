@@ -1,292 +1,197 @@
 # Go Fiber Starter
 
-一个基于 [Fiber](https://github.com/gofiber/fiber) 框架的 Go 语言 API 项目启动模板，专为快速开发、高性能 API 服务而设计。
+基于 Fiber v3、Huma 和 GORM 的 Go API 启动模板。项目采用 OpenAPI 3.1 code-first：先编写 Go 类型和处理函数，运行应用后自动提供 OpenAPI 文档，不需要维护规范文件，也不会从规范反向生成业务代码。
 
-## 项目特点
+[English](README.md)
 
-- 🚀 基于 Go Fiber 框架，提供极快的 HTTP 性能
-- 📝 集成 Swagger 文档，API 一目了然
-- 🔐 内置 JWT 认证系统
-- 📦 内置 SQLite、PostgreSQL、MySQL 三种数据库支持
-- 🔄 自动数据库迁移功能
-- 📊 优雅的日志处理机制
-- 🛠️ 完整的错误处理中间件
-- 🐳 Docker 支持，一键部署
+## 主要特性
 
-## 项目结构
+- Fiber v3 HTTP 服务
+- Huma v2 code-first API 与 OpenAPI 3.1
+- 运行时自动提供 API 文档和 JSON/YAML 规范
+- JWT Bearer 认证
+- GORM 官方 SQLite、PostgreSQL、MySQL 驱动
+- SQLite 使用官方 `gorm.io/driver/sqlite`
+- 分层 YAML 配置
+- Zap 日志与数据库自动迁移
+- Win11 原生开发和 Docker 热更新开发
+- Linux Alpine 多阶段生产镜像
 
+## OpenAPI 3.1
+
+启动应用后可直接访问：
+
+- 文档界面：`http://localhost:25610/docs`
+- OpenAPI 3.1 JSON：`http://localhost:25610/openapi.json`
+- OpenAPI 3.1 YAML：`http://localhost:25610/openapi.yaml`
+- OpenAPI 3.0.3 兼容输出：`/openapi-3.0.json`、`/openapi-3.0.yaml`
+
+项目没有 `docs/` 生成目录，也不需要运行 `swag init`。API 结构来自 Go 代码中的输入、输出类型及 `huma.Operation`：
+
+```go
+huma.Register(api, huma.Operation{
+	OperationID: "get-user-profile",
+	Method:      http.MethodGet,
+	Path:        "/api/auth/profile",
+	Summary:     "获取当前用户",
+	Security: []map[string][]string{
+		{BearerAuthScheme: {}},
+	},
+}, Profile)
 ```
-go-fiber-starter/
-├── cmd/                     # 应用入口
-│   ├── api.go               # API 服务配置
-│   └── main.go              # 主程序入口
-├── config/                  # 配置文件
-│   └── config.yaml          # 应用配置
-├── data/                    # 数据存储
-│   └── db.sqlite            # SQLite 数据库文件（默认）
-├── docs/                    # Swagger 文档
-│   ├── docs.go              # 自动生成的文档代码
-│   ├── swagger.json         # Swagger JSON 配置
-│   └── swagger.yaml         # Swagger YAML 配置
-├── internal/                # 内部应用代码
-│   ├── api/                 # API 处理器
-│   │   ├── auth/            # 认证相关API
-│   │   │   ├── handler.go   # 认证处理函数
-│   │   │   └── router.go    # 认证路由
-│   │   └── response/        # 响应处理
-│   │       └── response.go  # 响应工具函数
-│   ├── middleware/          # 中间件
-│   │   └── middleware.go    # 全局中间件
-│   ├── model/               # 数据模型
-│   │   ├── base/            # 基础模型
-│   │   │   └── base.go      # 模型基类
-│   │   └── user/            # 用户模型
-│   │       └── user.go      # 用户结构体
-│   └── service/             # 业务逻辑层
-│       └── user.go          # 用户服务
-├── log/                     # 日志文件
-│   └── log.json             # JSON格式日志
-├── scripts/                 # 脚本（Windows）
-│   ├── build.bat            # 编译二进制
-│   ├── dev.bat              # 开发模式热更新
-│   ├── run.bat              # 启动服务
-│   └── test.bat             # 运行测试
-├── pkg/                     # 公共包
-│   ├── config/              # 配置处理
-│   │   └── config.go        # 配置加载逻辑
-│   ├── db/                  # 数据库操作
-│   │   ├── db.go            # 数据库连接
-│   │   ├── migrate.go       # 数据库迁移
-│   │   └── user.go          # 用户数据库操作
-│   ├── logger/              # 日志处理
-│   │   └── logger.go        # 日志配置
-│   └── util/                # 工具函数
-│       └── file.go          # 文件操作工具
-├── .dockerignore            # Docker忽略文件
-├── docker-compose.yml       # Docker Compose配置
-├── Dockerfile               # Docker构建文件
-├── go.mod                   # Go模块文件
-├── go.sum                   # Go依赖校验
-└── README.md                # 项目说明
-```
+
+新增接口时，定义强类型输入/输出并注册处理函数即可。应用启动后，文档与规范会立即反映代码变化。
 
 ## 快速开始
 
-### 准备工作
+### Docker 开发，推荐用于 Win11
 
-1. 安装 [Go](https://golang.org/dl/) (版本 1.25.11 或更高)
-2. 克隆本仓库
+只需要 Docker Desktop，不要求 Windows 安装 GCC、Go 或 Air：
 
-```bash
-git clone https://github.com/your-username/go-fiber-starter.git
-cd go-fiber-starter
+```bat
+scripts\dev-docker.bat
 ```
 
-### 本地运行
-
-1. 安装依赖
+等价命令：
 
 ```bash
-go mod download
+docker compose -f docker-compose.dev.yml up --build
 ```
 
-2. 运行应用
+源码会挂载到容器，Air 自动重新编译和启动服务。停止服务：
 
 ```bash
-go run ./cmd
+docker compose -f docker-compose.dev.yml down
 ```
 
-开发阶段如需热更新，建议使用 `air`：
+### Win11 原生开发
 
-```bash
-go install github.com/air-verse/air@latest
-air -c .air.toml
+官方 SQLite 驱动使用 `go-sqlite3`，因此必须启用 CGO，并安装 MinGW-w64 或其他可用的 GCC。确保 `gcc.exe` 已加入 `PATH`：
+
+```powershell
+go env -w CGO_ENABLED=1
+gcc --version
 ```
 
-3. 访问应用
+安装 Air 后启动热更新：
 
-API 服务默认运行在 `http://localhost:25610`
+```powershell
+go install github.com/air-verse/air@v1.65.3
+scripts\dev.bat
+```
 
-Swagger 文档可通过 `http://localhost:25610/swagger/` 访问
-
-### Windows 脚本
-
-Windows 可直接使用 `scripts/` 下的脚本：
+其他脚本：
 
 ```bat
 scripts\build.bat
-scripts\dev.bat
 scripts\run.bat
 scripts\test.bat
 ```
 
-### 运行测试
+脚本会先检查 GCC；没有本机编译器时请使用 Docker 开发模式。
+
+### 生产运行
 
 ```bash
-go test ./...
+docker compose up -d --build
+docker compose logs -f
 ```
 
-认证相关的 HTTP 测试使用内存 SQLite，不会修改 `data/db.sqlite`。
+生产镜像在 Linux Alpine 构建阶段启用 CGO，运行阶段使用非 root 用户。
 
-### 开发热更新
+## API
 
-项目提供了 `.air.toml` 作为开发态热更新配置。修改 Go 代码或配置文件后，`air` 会自动重新编译并重启服务。
+| 方法 | 路径 | 说明 | 认证 |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | 注册用户 | 否 |
+| `POST` | `/api/auth/login` | 登录并获取 JWT | 否 |
+| `GET` | `/api/auth/profile` | 获取当前用户 | Bearer JWT |
 
-```bash
-go install github.com/air-verse/air@latest
-air -c .air.toml
-```
-
-Windows 也可以直接运行：
-
-```bat
-scripts\dev.bat
-```
-
-### 使用 Docker 运行
-
-1. 构建并启动容器
-
-```bash
-docker compose up -d
-```
-
-2. 访问应用
-
-API 服务默认运行在 `http://localhost:25610`
-
-## API 文档
-
-本项目使用 Swagger 自动生成 API 文档。启动应用后，访问 `/swagger/` 路径即可查看完整的 API 文档。
-
-## 主要 API 端点
-
-- **认证相关**
-
-  - `POST /register` - 用户注册
-  - `POST /login` - 用户登录
-
-- **用户相关**
-  - `GET /api/user/profile` - 获取用户资料 (需要认证)
+Huma 会验证请求体，并返回真实 HTTP 状态码，例如 `201`、`401`、`409` 和 `422`。
 
 ## 配置
 
-项目现在支持类似前端 `.env` / `.env.local` 的分层配置加载。
-
-加载顺序：
+基础配置位于 `config/config.yaml`。加载顺序如下，后加载的文件覆盖前面的值：
 
 1. `config/config.yaml`
 2. `config/config.<env>.yaml`
 3. `config/config.local.yaml`
 4. `config/config.<env>.local.yaml`
 
-后加载的文件会覆盖先加载的文件。`config.local.yaml` 和 `config.*.local.yaml` 用于本机私有配置，已加入 Git 忽略。可以直接参考 `config/config.local.yaml.example`。
-
-基础配置文件位于 `config/config.yaml`，主要配置项包括：
+本机私有配置可参考 `config/config.local.yaml.example`。
 
 ```yaml
 app:
-  port: "25610" # 应用端口
-  env: "development" # 环境设置 (development/production)
+  port: "25610"
+  env: "development"
 jwt:
-  secret: "your-secret" # JWT密钥 (生产环境建议使用环境变量)
-  expiration: 86400 # Token有效期(秒)
-database:
-  driver: "sqlite" # 支持 sqlite/postgres/postgresql/mysql
-  path: "data/db.sqlite" # 仅在 driver=sqlite 时生效
-  dsn: "" # 仅在 driver=postgres/mysql 时生效
-```
-
-示例：
-
-```yaml
-# SQLite
+  secret: "replace-in-production"
+  expiration: 604800
 database:
   driver: "sqlite"
   path: "data/db.sqlite"
   dsn: ""
-
-# PostgreSQL
-database:
-  driver: "postgres"
-  path: ""
-  dsn: "host=127.0.0.1 user=postgres password=postgres dbname=go_fiber_starter port=5432 sslmode=disable TimeZone=Asia/Shanghai"
-
-# MySQL
-database:
-  driver: "mysql"
-  path: ""
-  dsn: "root:password@tcp(127.0.0.1:3306)/go_fiber_starter?charset=utf8mb4&parseTime=True&loc=Local"
 ```
 
-## 目录结构说明
+数据库 `driver` 支持 `sqlite`、`postgres`、`postgresql` 和 `mysql`。
 
-- `cmd/`: 应用入口点
-- `config/`: 配置文件
-- `docs/`: Swagger 文档
-- `internal/`: 内部应用代码，不对外暴露
-  - `api/`: API 处理器和路由
-  - `middleware/`: 中间件
-  - `model/`: 数据模型
-  - `service/`: 业务逻辑
-- `pkg/`: 公共包，可以被外部引用
-  - `config/`: 配置处理
-  - `db/`: 数据库操作
-  - `logger/`: 日志处理
-  - `util/`: 工具函数
+## 项目结构
 
-## Docker 部署
+```text
+go-fiber-starter/
+├── cmd/                         # 应用入口与 Huma 初始化
+├── config/                      # YAML 配置
+├── internal/
+│   ├── api/auth/
+│   │   ├── handler.go           # 强类型处理函数
+│   │   ├── middleware.go        # Huma JWT 中间件
+│   │   ├── router.go            # code-first Operation 注册
+│   │   └── types.go             # OpenAPI 输入/输出模型
+│   ├── model/                   # 数据模型
+│   └── service/                 # 业务服务
+├── pkg/                         # 配置、数据库、日志和工具
+├── scripts/                     # Win11 开发脚本
+├── Dockerfile                   # Linux 生产镜像
+├── Dockerfile.dev               # CGO + Air 开发镜像
+├── docker-compose.yml           # 生产运行
+└── docker-compose.dev.yml       # 开发热更新
+```
 
-项目提供了 Docker 部署相关文件：
+## 测试
 
-- `Dockerfile`: 用于构建 Docker 镜像
-- `docker-compose.yml`: 用于 Docker Compose 部署
-- `.dockerignore`: 排除不需要的文件
-
-详细的 Docker 部署说明请参考 [docker-readme.md](docker-readme.md)。
-
-## 开发指南
-
-### 添加新路由
-
-1. 在 `internal/api` 下创建新的包
-2. 实现处理函数
-3. 在 `cmd/api.go` 中注册路由
-
-### 添加新模型
-
-1. 在 `internal/model` 下创建新的包和模型文件
-2. 在 `pkg/db/migrate.go` 中添加模型到自动迁移列表
-
-### 生成 Swagger 文档
-
-使用 [swag](https://github.com/swaggo/swag) 工具更新 API 文档：
+Win11 原生环境需要 GCC：
 
 ```bash
-# 安装 swag 工具
-go install github.com/swaggo/swag/cmd/swag@latest
-
-# 生成文档
-swag init -g cmd/main.go
+go test ./...
+go vet ./...
 ```
 
-## 贡献指南
+不安装 GCC 时可直接在开发镜像中验证：
 
-1. Fork 本仓库
-2. 创建您的特性分支 (`git checkout -b feature/amazing-feature`)
-3. 提交您的更改 (`git commit -m 'Add some amazing feature'`)
-4. 推送到分支 (`git push origin feature/amazing-feature`)
-5. 提交 Pull Request
+```powershell
+docker run --rm -e CGO_ENABLED=1 `
+  -v "${PWD}:/app" -w /app go-fiber-starter:dev `
+  sh -c "go test ./... && go vet ./..."
+```
 
-## 许可证
+测试覆盖认证流程、JWT 校验、数据库配置，以及自动生成的 OpenAPI 3.1 规范和文档路由。
 
-本项目采用 MIT 许可证。详情请查看 [LICENSE](LICENSE) 文件。
+## 依赖选择
 
-Copyright © 2025 ydfk.
+- `github.com/danielgtaylor/huma/v2`：直接适配 Fiber v3，运行时生成 OpenAPI 3.1。
+- `gorm.io/driver/sqlite`：GORM 官方维护的 SQLite 驱动；需要 CGO。
+- `gorm.io/driver/postgres`、`gorm.io/driver/mysql`：保留官方数据库驱动。
+- 不再使用 Swaggo、Swagger 2 生成文件、Fiber contrib JWT 和 `github.com/glebarez/sqlite`。
 
-## 联系方式
+Docker 构建参数 `GOPROXY` 和 `APK_MIRROR` 均可覆盖：
 
-如有任何问题或建议，请通过以下方式联系：
+```bash
+docker build \
+  --build-arg GOPROXY=https://proxy.golang.org,direct \
+  --build-arg APK_MIRROR=dl-cdn.alpinelinux.org \
+  -t go-fiber-starter .
+```
 
-- 项目维护者: ydfk
-- 邮箱: [lyh6728326@gmail.com]
+## License
+
+[MIT](LICENSE)

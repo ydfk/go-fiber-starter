@@ -1,119 +1,61 @@
 # Go Fiber Starter
 
-A Go API project starter template based on the [Fiber](https://github.com/gofiber/fiber) framework, designed for rapid development and high-performance API services.
+A Go API starter built with Fiber v3, Huma, and GORM. It uses OpenAPI 3.1 code-first: write typed Go handlers first, then run the application to get live API documentation and JSON/YAML specifications. There is no spec-first code generation step.
 
-_[中文文档](README_zh.md)_
+[简体中文](README_zh.md)
 
 ## Features
 
-- 🚀 Built on Go Fiber framework, offering extremely fast HTTP performance
-- 📝 Integrated Swagger documentation for clear API visibility
-- 🔐 Built-in JWT authentication system
-- 📦 Built-in support for SQLite, PostgreSQL, and MySQL
-- 🔄 Automatic database migration functionality
-- 📊 Elegant logging mechanism
-- 🛠️ Complete error handling middleware
-- 🐳 Docker support for one-click deployment
+- Fiber v3 HTTP server
+- Huma v2 code-first OpenAPI 3.1
+- Runtime API documentation at `/docs`
+- JWT Bearer authentication
+- Official GORM SQLite, PostgreSQL, and MySQL drivers
+- Layered YAML configuration
+- Zap logging and automatic database migration
+- Win11 native scripts and Docker-based hot reload
+- Multi-stage Alpine Linux production image
 
-## 项目结构
+## OpenAPI
 
-```
-go-fiber-starter/
-├── cmd/                     # Application entry points
-│   ├── api.go               # API service configuration
-│   └── main.go              # Main program entry
-├── config/                  # Configuration files
-│   └── config.yaml          # Application configuration
-├── data/                    # Data storage
-│   └── db.sqlite            # SQLite database file (default)
-├── docs/                    # Swagger documentation
-│   ├── docs.go              # Auto-generated documentation code
-│   ├── swagger.json         # Swagger JSON configuration
-│   └── swagger.yaml         # Swagger YAML configuration
-├── internal/                # Internal application code
-│   ├── api/                 # API handlers
-│   │   ├── auth/            # Authentication-related API
-│   │   │   ├── handler.go   # Authentication handler functions
-│   │   │   └── router.go    # Authentication routes
-│   │   └── response/        # Response handling
-│   │       └── response.go  # Response utility functions
-│   ├── middleware/          # Middleware
-│   │   └── middleware.go    # Global middleware
-│   ├── model/               # Data models
-│   │   ├── base/            # Base models
-│   │   │   └── base.go      # Model base class
-│   │   └── user/            # User model
-│   │       └── user.go      # User struct
-│   └── service/             # Business logic layer
-│       └── user.go          # User service
-├── log/                     # Log files
-│   └── log.json             # JSON format logs
-├── scripts/                 # Helper scripts (Windows)
-│   ├── build.bat            # Build binary
-│   ├── dev.bat              # Hot reload for development
-│   ├── run.bat              # Run API server
-│   └── test.bat             # Run tests
-├── pkg/                     # Public packages
-│   ├── config/              # Configuration processing
-│   │   └── config.go        # Configuration loading logic
-│   ├── db/                  # Database operations
-│   │   ├── db.go            # Database connection
-│   │   ├── migrate.go       # Database migration
-│   │   └── user.go          # User database operations
-│   ├── logger/              # Log processing
-│   │   └── logger.go        # Log configuration
-│   └── util/                # Utility functions
-│       └── file.go          # File operation utilities
-├── .dockerignore            # Docker ignore file
-├── docker-compose.yml       # Docker Compose configuration
-├── Dockerfile               # Docker build file
-├── go.mod                   # Go module file
-├── go.sum                   # Go dependency verification
-└── README.md                # Project documentation
+After startup:
+
+- Documentation UI: `http://localhost:25610/docs`
+- OpenAPI 3.1 JSON: `http://localhost:25610/openapi.json`
+- OpenAPI 3.1 YAML: `http://localhost:25610/openapi.yaml`
+- OpenAPI 3.0.3 compatibility: `/openapi-3.0.json` and `/openapi-3.0.yaml`
+
+The project does not contain generated Swagger files and does not use `swag init`. Define typed inputs and outputs, register a `huma.Operation`, and Huma updates the specification at runtime.
+
+## Development
+
+### Docker on Win11
+
+Docker Desktop is the simplest option because the official SQLite driver requires CGO:
+
+```bat
+scripts\dev-docker.bat
 ```
 
-## Quick Start
-
-### Prerequisites
-
-1. Install [Go](https://golang.org/dl/) (version 1.25.11 or higher)
-2. Clone this repository
+Or:
 
 ```bash
-git clone https://github.com/your-username/go-fiber-starter.git
-cd go-fiber-starter
+docker compose -f docker-compose.dev.yml up --build
 ```
 
-### Local Running
+The source directory is mounted into the container and Air rebuilds the service when files change.
 
-1. Install dependencies
+### Native Win11
 
-```bash
-go mod download
+Install Go, Air, and MinGW-w64. Ensure `gcc.exe` is on `PATH`, then enable CGO:
+
+```powershell
+go env -w CGO_ENABLED=1
+go install github.com/air-verse/air@v1.65.3
+scripts\dev.bat
 ```
 
-2. Run the application
-
-```bash
-go run ./cmd
-```
-
-For hot reload during development, use `air`:
-
-```bash
-go install github.com/air-verse/air@latest
-air -c .air.toml
-```
-
-3. Access the application
-
-The API service runs by default at `http://localhost:25610`
-
-Swagger documentation can be accessed via `http://localhost:25610/swagger/`
-
-### Windows Scripts
-
-If you are on Windows, you can use the scripts under `scripts/`:
+Available scripts:
 
 ```bat
 scripts\build.bat
@@ -122,173 +64,72 @@ scripts\run.bat
 scripts\test.bat
 ```
 
-### Running Tests
+### Production
 
 ```bash
-go test ./...
+docker compose up -d --build
+docker compose logs -f
 ```
 
-The auth HTTP tests use an in-memory SQLite database and do not touch `data/db.sqlite`.
+The production image builds SQLite with CGO on Alpine Linux and runs as a non-root user.
 
-### Hot Reload In Development
+## API
 
-The repository includes `.air.toml` for development-time hot reload. When Go files or config files change, `air` rebuilds and restarts the API automatically.
+| Method | Path | Description | Authentication |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | Register a user | No |
+| `POST` | `/api/auth/login` | Get a JWT | No |
+| `GET` | `/api/auth/profile` | Get the current user | Bearer JWT |
 
-```bash
-go install github.com/air-verse/air@latest
-air -c .air.toml
-```
-
-On Windows, you can also run:
-
-```bat
-scripts\dev.bat
-```
-
-### Running with Docker
-
-1. Build and start the container
-
-```bash
-docker compose up -d
-```
-
-2. Access the application
-
-The API service runs by default at `http://localhost:25610`
-
-## API Documentation
-
-This project uses Swagger to automatically generate API documentation. After starting the application, visit the `/swagger/` path to view the complete API documentation.
-
-## Main API Endpoints
-
-- **Authentication Related**
-
-  - `POST /register` - User registration
-  - `POST /login` - User login
-
-- **User Related**
-  - `GET /api/user/profile` - Get user profile (requires authentication)
+Huma validates request bodies and returns real HTTP statuses such as `201`, `401`, `409`, and `422`.
 
 ## Configuration
 
-The project now supports layered config loading, similar to `.env` and `.env.local` on the frontend.
-
-Load order:
+Configuration files are loaded in this order, with later files overriding earlier values:
 
 1. `config/config.yaml`
 2. `config/config.<env>.yaml`
 3. `config/config.local.yaml`
 4. `config/config.<env>.local.yaml`
 
-Later files override earlier ones. `config.local.yaml` and `config.*.local.yaml` are intended for local machine overrides and are ignored by Git. You can start from `config/config.local.yaml.example`.
+See `config/config.local.yaml.example` for local private settings. Database drivers include `sqlite`, `postgres`, `postgresql`, and `mysql`.
 
-The base config file is `config/config.yaml`, with main configuration items including:
+## Project Layout
 
-```yaml
-app:
-  port: "25610" # Application port
-  env: "development" # Environment setting (development/production)
-jwt:
-  secret: "your-secret" # JWT key (environment variables recommended for production)
-  expiration: 86400 # Token validity period (seconds)
-database:
-  driver: "sqlite" # Supported values: sqlite/postgres/postgresql/mysql
-  path: "data/db.sqlite" # Used only when driver=sqlite
-  dsn: "" # Used when driver=postgres/mysql
+```text
+go-fiber-starter/
+├── cmd/                         # Application and Huma setup
+├── config/                      # YAML configuration
+├── internal/api/auth/           # Typed handlers, operations, and JWT middleware
+├── internal/model/              # Database models
+├── internal/service/            # Business services
+├── pkg/                         # Config, database, logging, and utilities
+├── scripts/                     # Win11 scripts
+├── Dockerfile                   # Production image
+├── Dockerfile.dev               # CGO and Air development image
+├── docker-compose.yml
+└── docker-compose.dev.yml
 ```
 
-Examples:
+## Testing
 
-```yaml
-# SQLite
-database:
-  driver: "sqlite"
-  path: "data/db.sqlite"
-  dsn: ""
-
-# PostgreSQL
-database:
-  driver: "postgres"
-  path: ""
-  dsn: "host=127.0.0.1 user=postgres password=postgres dbname=go_fiber_starter port=5432 sslmode=disable TimeZone=Asia/Shanghai"
-
-# MySQL
-database:
-  driver: "mysql"
-  path: ""
-  dsn: "root:password@tcp(127.0.0.1:3306)/go_fiber_starter?charset=utf8mb4&parseTime=True&loc=Local"
-```
-
-## Directory Structure Description
-
-- `cmd/`: Application entry points
-- `config/`: Configuration files
-- `docs/`: Swagger documentation
-- `internal/`: Internal application code, not exposed externally
-  - `api/`: API handlers and routes
-  - `middleware/`: Middleware
-  - `model/`: Data models
-  - `service/`: Business logic
-- `pkg/`: Public packages, can be referenced externally
-  - `config/`: Configuration processing
-  - `db/`: Database operations
-  - `logger/`: Log processing
-  - `util/`: Utility functions
-
-## Docker Deployment
-
-The project provides Docker deployment-related files:
-
-- `Dockerfile`: For building Docker images
-- `docker-compose.yml`: For Docker Compose deployment
-- `.dockerignore`: Excludes unnecessary files
-
-For detailed Docker deployment instructions, please refer to [docker-readme.md](docker-readme.md).
-
-## Development Guide
-
-### Adding New Routes
-
-1. Create a new package under `internal/api`
-2. Implement handler functions
-3. Register routes in `cmd/api.go`
-
-### Adding New Models
-
-1. Create a new package and model file under `internal/model`
-2. Add the model to the automatic migration list in `pkg/db/migrate.go`
-
-### Generating Swagger Documentation
-
-Use the [swag](https://github.com/swaggo/swag) tool to update API documentation:
+Native testing requires a working C compiler:
 
 ```bash
-# Install swag tool
-go install github.com/swaggo/swag/cmd/swag@latest
-
-# Generate documentation
-swag init -g cmd/main.go
+go test ./...
+go vet ./...
 ```
 
-## Contribution Guidelines
+The test suite covers authentication, JWT validation, database configuration, and the generated OpenAPI 3.1 specification.
 
-1. Fork this repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Submit a Pull Request
+## Dependency Decisions
+
+- `github.com/danielgtaylor/huma/v2` directly supports Fiber v3 and generates OpenAPI 3.1 at runtime.
+- `gorm.io/driver/sqlite` is the officially maintained GORM driver and requires CGO.
+- Swaggo, generated Swagger 2 files, Fiber contrib JWT, and `github.com/glebarez/sqlite` have been removed.
+
+`GOPROXY` and `APK_MIRROR` are overridable Docker build arguments.
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-
-Copyright © 2025 ydfk.
-
-## Contact Information
-
-For any questions or suggestions, please contact:
-
-- Project maintainer: ydfk
-- Email: [lyh6728326@gmail.com]
+[MIT](LICENSE)

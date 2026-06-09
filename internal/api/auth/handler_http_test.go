@@ -3,34 +3,23 @@ package auth
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
-	"github.com/glebarez/sqlite"
-	jwtware "github.com/gofiber/contrib/v3/jwt"
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humafiber"
 	"github.com/gofiber/fiber/v3"
+	"github.com/google/uuid"
+	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
 	model "go-fiber-starter/internal/model/user"
 	"go-fiber-starter/pkg/config"
 	"go-fiber-starter/pkg/db"
 )
-
-type responseEnvelope struct {
-	Flag bool            `json:"flag"`
-	Code int             `json:"code"`
-	Data json.RawMessage `json:"data"`
-	Msg  string          `json:"msg"`
-}
-
-type tokenResponse struct {
-	Token string `json:"token"`
-}
-
-type userResponse struct {
-	Username string `json:"username"`
-}
 
 func setupTestApp(t *testing.T) *fiber.App {
 	t.Helper()
@@ -44,7 +33,8 @@ func setupTestApp(t *testing.T) *fiber.App {
 	config.IsProduction = false
 
 	prevDB := db.DB
-	gormDB, err := gorm.Open(sqlite.Open("file::memory:?cache=shared"), &gorm.Config{})
+	dsn := "file:" + uuid.NewString() + "?mode=memory&cache=shared"
+	gormDB, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{TranslateError: true})
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
@@ -60,18 +50,16 @@ func setupTestApp(t *testing.T) *fiber.App {
 	})
 
 	app := fiber.New()
-	RegisterUnProtectedRoutes(app)
-
-	api := app.Group("/api")
-	api.Use(jwtware.New(jwtware.Config{
-		SigningKey: jwtware.SigningKey{Key: []byte(config.Current.Jwt.Secret)},
-		ErrorHandler: func(c fiber.Ctx, err error) error {
-			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"code":    fiber.StatusUnauthorized,
-				"message": "认证失败，请先登录",
-			})
+	humaConfig := huma.DefaultConfig("Test API", "1.0.0")
+	humaConfig.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
+		BearerAuthScheme: {
+			Type:         "http",
+			Scheme:       "bearer",
+			BearerFormat: "JWT",
 		},
-	}))
+	}
+	api := humafiber.New(app, humaConfig)
+	api.UseMiddleware(NewAuthMiddleware(api))
 	RegisterRoutes(api)
 
 	return app
@@ -88,7 +76,7 @@ func closeSQLDB(t *testing.T, gormDB *gorm.DB) {
 	})
 }
 
-func doJSONRequest(t *testing.T, app *fiber.App, method, path string, body interface{}, headers map[string]string) *http.Response {
+func doJSONRequest(t *testing.T, app *fiber.App, method, path string, body any, headers map[string]string) *http.Response {
 	t.Helper()
 
 	var payload []byte
@@ -100,14 +88,7 @@ func doJSONRequest(t *testing.T, app *fiber.App, method, path string, body inter
 		}
 	}
 
-	var reader *bytes.Reader
-	if payload != nil {
-		reader = bytes.NewReader(payload)
-	} else {
-		reader = bytes.NewReader(nil)
-	}
-
-	req := httptest.NewRequest(method, path, reader)
+	req := httptest.NewRequest(method, path, bytes.NewReader(payload))
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -122,14 +103,14 @@ func doJSONRequest(t *testing.T, app *fiber.App, method, path string, body inter
 	return resp
 }
 
-func decodeEnvelope(t *testing.T, resp *http.Response) responseEnvelope {
+func decodeJSON[T any](t *testing.T, resp *http.Response) T {
 	t.Helper()
 	defer resp.Body.Close()
-	var envelope responseEnvelope
-	if err := json.NewDecoder(resp.Body).Decode(&envelope); err != nil {
+	var payload T
+	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	return envelope
+	return payload
 }
 
 func TestAuthFlowRegisterLoginProfile(t *testing.T) {
@@ -139,17 +120,10 @@ func TestAuthFlowRegisterLoginProfile(t *testing.T) {
 		"username": "alice",
 		"password": "pass123",
 	}, nil)
-	if registerResp.StatusCode != http.StatusOK {
+	if registerResp.StatusCode != http.StatusCreated {
 		t.Fatalf("register status: %d", registerResp.StatusCode)
 	}
-	registerEnvelope := decodeEnvelope(t, registerResp)
-	if !registerEnvelope.Flag {
-		t.Fatalf("register failed: %s", registerEnvelope.Msg)
-	}
-	var registeredUser userResponse
-	if err := json.Unmarshal(registerEnvelope.Data, &registeredUser); err != nil {
-		t.Fatalf("decode user: %v", err)
-	}
+	registeredUser := decodeJSON[UserResponse](t, registerResp)
 	if registeredUser.Username != "alice" {
 		t.Fatalf("unexpected username: %s", registeredUser.Username)
 	}
@@ -161,16 +135,9 @@ func TestAuthFlowRegisterLoginProfile(t *testing.T) {
 	if loginResp.StatusCode != http.StatusOK {
 		t.Fatalf("login status: %d", loginResp.StatusCode)
 	}
-	loginEnvelope := decodeEnvelope(t, loginResp)
-	if !loginEnvelope.Flag {
-		t.Fatalf("login failed: %s", loginEnvelope.Msg)
-	}
-	var token tokenResponse
-	if err := json.Unmarshal(loginEnvelope.Data, &token); err != nil {
-		t.Fatalf("decode token: %v", err)
-	}
+	token := decodeJSON[TokenResponse](t, loginResp)
 	if token.Token == "" {
-		t.Fatalf("empty token")
+		t.Fatal("empty token")
 	}
 
 	profileResp := doJSONRequest(t, app, http.MethodGet, "/api/auth/profile", nil, map[string]string{
@@ -179,14 +146,7 @@ func TestAuthFlowRegisterLoginProfile(t *testing.T) {
 	if profileResp.StatusCode != http.StatusOK {
 		t.Fatalf("profile status: %d", profileResp.StatusCode)
 	}
-	profileEnvelope := decodeEnvelope(t, profileResp)
-	if !profileEnvelope.Flag {
-		t.Fatalf("profile failed: %s", profileEnvelope.Msg)
-	}
-	var profileUser userResponse
-	if err := json.Unmarshal(profileEnvelope.Data, &profileUser); err != nil {
-		t.Fatalf("decode profile user: %v", err)
-	}
+	profileUser := decodeJSON[UserResponse](t, profileResp)
 	if profileUser.Username != "alice" {
 		t.Fatalf("unexpected profile username: %s", profileUser.Username)
 	}
@@ -196,7 +156,39 @@ func TestProfileRequiresAuth(t *testing.T) {
 	app := setupTestApp(t)
 
 	resp := doJSONRequest(t, app, http.MethodGet, "/api/auth/profile", nil, nil)
+	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected unauthorized, got %d", resp.StatusCode)
+	}
+}
+
+func TestOpenAPI31AndDocs(t *testing.T) {
+	app := setupTestApp(t)
+
+	specResp := doJSONRequest(t, app, http.MethodGet, "/openapi.yaml", nil, nil)
+	defer specResp.Body.Close()
+	if specResp.StatusCode != http.StatusOK {
+		t.Fatalf("openapi status: %d", specResp.StatusCode)
+	}
+	spec, err := io.ReadAll(specResp.Body)
+	if err != nil {
+		t.Fatalf("read openapi: %v", err)
+	}
+	for _, expected := range []string{
+		"openapi: 3.1.0",
+		"/api/auth/register:",
+		"/api/auth/login:",
+		"/api/auth/profile:",
+		"bearerAuth:",
+	} {
+		if !strings.Contains(string(spec), expected) {
+			t.Fatalf("openapi missing %q", expected)
+		}
+	}
+
+	docsResp := doJSONRequest(t, app, http.MethodGet, "/docs", nil, nil)
+	defer docsResp.Body.Close()
+	if docsResp.StatusCode != http.StatusOK {
+		t.Fatalf("docs status: %d", docsResp.StatusCode)
 	}
 }

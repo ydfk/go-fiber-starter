@@ -8,9 +8,9 @@ import (
 	"go-fiber-starter/pkg/util"
 	"strings"
 
-	"github.com/glebarez/sqlite"
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
+	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"moul.io/zapgorm2"
 )
@@ -38,7 +38,8 @@ func openDatabase(databaseConfig config.DatabaseConfig) (*gorm.DB, error) {
 	}
 
 	db, err := gorm.Open(dialector, &gorm.Config{
-		Logger: zapgorm2.New(logger.Logger.Desugar()),
+		Logger:         zapgorm2.New(logger.Logger.Desugar()),
+		TranslateError: true,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("连接数据库失败: %w", err)

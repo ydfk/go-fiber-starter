@@ -5,15 +5,9 @@
  * @LastEditors: ydfk
  * @LastEditTime: 2025-06-10 16:51:49
  */
-// @title Go Fiber API
-// @version 1.0
-// @description Go Fiber Starter API
-// @host localhost:25610
-// @BasePath /api
 package main
 
 import (
-	_ "go-fiber-starter/docs"
 	"go-fiber-starter/pkg/config"
 	"go-fiber-starter/pkg/db"
 	"go-fiber-starter/pkg/logger"
