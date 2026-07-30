@@ -16,6 +16,7 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
+	"go-fiber-starter/internal/api/health"
 	model "go-fiber-starter/internal/model/user"
 	"go-fiber-starter/pkg/config"
 	"go-fiber-starter/pkg/db"
@@ -51,6 +52,8 @@ func setupTestApp(t *testing.T) *fiber.App {
 
 	app := fiber.New()
 	humaConfig := huma.DefaultConfig("Test API", "1.0.0")
+	humaConfig.CreateHooks = nil
+	humaConfig.SchemasPath = ""
 	humaConfig.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
 		BearerAuthScheme: {
 			Type:         "http",
@@ -60,6 +63,7 @@ func setupTestApp(t *testing.T) *fiber.App {
 	}
 	api := humafiber.New(app, humaConfig)
 	api.UseMiddleware(NewAuthMiddleware(api))
+	health.RegisterRoutes(api)
 	RegisterRoutes(api)
 
 	return app
@@ -162,6 +166,22 @@ func TestProfileRequiresAuth(t *testing.T) {
 	}
 }
 
+func TestHealth(t *testing.T) {
+	app := setupTestApp(t)
+
+	resp := doJSONRequest(t, app, http.MethodGet, "/api/health", nil, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("health status: %d", resp.StatusCode)
+	}
+	healthResponse := decodeJSON[map[string]any](t, resp)
+	if healthResponse["status"] != "ok" || healthResponse["service"] != "go-fiber-starter" {
+		t.Fatalf("unexpected health response: %#v", healthResponse)
+	}
+	if _, exists := healthResponse["$schema"]; exists {
+		t.Fatalf("health response must not expose framework metadata: %#v", healthResponse)
+	}
+}
+
 func TestOpenAPI31AndDocs(t *testing.T) {
 	app := setupTestApp(t)
 
@@ -176,6 +196,7 @@ func TestOpenAPI31AndDocs(t *testing.T) {
 	}
 	for _, expected := range []string{
 		"openapi: 3.1.0",
+		"/api/health:",
 		"/api/auth/register:",
 		"/api/auth/login:",
 		"/api/auth/profile:",

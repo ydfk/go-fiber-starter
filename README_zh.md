@@ -2,13 +2,18 @@
 
 基于 Fiber v3、Huma 和 GORM 的 Go API 启动模板。项目采用 OpenAPI 3.1 code-first：先编写 Go 类型和处理函数，运行应用后自动提供 OpenAPI 文档，不需要维护规范文件，也不会从规范反向生成业务代码。
 
-[English](README.md)
+<!-- README-I18N:START -->
+
+[English](./README.md) | **汉语**
+
+<!-- README-I18N:END -->
 
 ## 主要特性
 
 - Fiber v3 HTTP 服务
 - Huma v2 code-first API 与 OpenAPI 3.1
 - 运行时自动提供 API 文档和 JSON/YAML 规范
+- 与前端框架无关的健康检查和认证契约
 - JWT Bearer 认证
 - GORM 官方 SQLite、PostgreSQL、MySQL 驱动
 - SQLite 使用官方 `gorm.io/driver/sqlite`
@@ -103,6 +108,7 @@ docker compose logs -f
 
 | 方法 | 路径 | 说明 | 认证 |
 | --- | --- | --- | --- |
+| `GET` | `/api/health` | 获取服务标识和健康状态 | 否 |
 | `POST` | `/api/auth/register` | 注册用户 | 否 |
 | `POST` | `/api/auth/login` | 登录并获取 JWT | 否 |
 | `GET` | `/api/auth/profile` | 获取当前用户 | Bearer JWT |
@@ -174,7 +180,7 @@ docker run --rm -e CGO_ENABLED=1 `
   sh -c "go test ./... && go vet ./..."
 ```
 
-测试覆盖认证流程、JWT 校验、数据库配置，以及自动生成的 OpenAPI 3.1 规范和文档路由。
+测试覆盖健康检查、认证流程、JWT 校验、数据库配置，以及自动生成的 OpenAPI 3.1 规范和文档路由。跨技术栈的精确兼容规则见 [`CONTRACT.md`](CONTRACT.md)。
 
 ## 依赖选择
 
@@ -191,7 +197,3 @@ docker build \
   --build-arg APK_MIRROR=dl-cdn.alpinelinux.org \
   -t go-fiber-starter .
 ```
-
-## License
-
-[MIT](LICENSE)

@@ -1,5 +1,5 @@
 app:
-  port: "25611"
+  port: "21000"
 
 jwt:
   secret: "replace-with-your-local-secret"

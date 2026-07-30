@@ -2,13 +2,18 @@
 
 A Go API starter built with Fiber v3, Huma, and GORM. It uses OpenAPI 3.1 code-first: write typed Go handlers first, then run the application to get live API documentation and JSON/YAML specifications. There is no spec-first code generation step.
 
-[简体中文](README_zh.md)
+<!-- README-I18N:START -->
+
+**English** | [汉语](./README_zh.md)
+
+<!-- README-I18N:END -->
 
 ## Features
 
 - Fiber v3 HTTP server
 - Huma v2 code-first OpenAPI 3.1
 - Runtime API documentation at `/docs`
+- Framework-neutral health and authentication contract
 - JWT Bearer authentication
 - Official GORM SQLite, PostgreSQL, and MySQL drivers
 - Layered YAML configuration
@@ -77,6 +82,7 @@ The production image builds SQLite with CGO on Alpine Linux and runs as a non-ro
 
 | Method | Path | Description | Authentication |
 | --- | --- | --- | --- |
+| `GET` | `/api/health` | Read service identity and health | No |
 | `POST` | `/api/auth/register` | Register a user | No |
 | `POST` | `/api/auth/login` | Get a JWT | No |
 | `GET` | `/api/auth/profile` | Get the current user | Bearer JWT |
@@ -100,7 +106,7 @@ See `config/config.local.yaml.example` for local private settings. Database driv
 go-fiber-starter/
 ├── cmd/                         # Application and Huma setup
 ├── config/                      # YAML configuration
-├── internal/api/auth/           # Typed handlers, operations, and JWT middleware
+├── internal/api/                # Health and typed authentication operations
 ├── internal/model/              # Database models
 ├── internal/service/            # Business services
 ├── pkg/                         # Config, database, logging, and utilities
@@ -120,7 +126,7 @@ go test ./...
 go vet ./...
 ```
 
-The test suite covers authentication, JWT validation, database configuration, and the generated OpenAPI 3.1 specification.
+The test suite covers health, authentication, JWT validation, database configuration, and the generated OpenAPI 3.1 specification. See [`CONTRACT.md`](CONTRACT.md) for the exact cross-stack compatibility rules.
 
 ## Dependency Decisions
 
@@ -129,7 +135,3 @@ The test suite covers authentication, JWT validation, database configuration, an
 - Swaggo, generated Swagger 2 files, Fiber contrib JWT, and `github.com/glebarez/sqlite` have been removed.
 
 `GOPROXY` and `APK_MIRROR` are overridable Docker build arguments.
-
-## License
-
-[MIT](LICENSE)

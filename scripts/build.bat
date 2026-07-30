@@ -6,7 +6,7 @@ call "%~dp0check-cgo.bat" || exit /b 1
 
 pushd "%ROOT%"
 if not exist "bin" mkdir "bin"
-go build -o "bin\go-fiber-starter.exe" ./cmd
+go build -trimpath -o "bin\go-fiber-starter.exe" ./cmd
 set EXIT=%errorlevel%
 popd
 

@@ -9,6 +9,7 @@ package main
 
 import (
 	"go-fiber-starter/internal/api/auth"
+	"go-fiber-starter/internal/api/health"
 	"go-fiber-starter/pkg/config"
 	"go-fiber-starter/pkg/logger"
 
@@ -30,6 +31,8 @@ func api() {
 	}))
 
 	humaConfig := huma.DefaultConfig("Go Fiber Starter API", "1.0.0")
+	humaConfig.CreateHooks = nil
+	humaConfig.SchemasPath = ""
 	humaConfig.Info.Description = "基于 Fiber v3 与 Huma 的 OpenAPI 3.1 code-first API"
 	humaConfig.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
 		auth.BearerAuthScheme: {
@@ -40,6 +43,7 @@ func api() {
 	}
 	humaAPI := humafiber.New(app, humaConfig)
 	humaAPI.UseMiddleware(auth.NewAuthMiddleware(humaAPI))
+	health.RegisterRoutes(humaAPI)
 	auth.RegisterRoutes(humaAPI)
 
 	if err := app.Listen(":" + config.Current.App.Port); err != nil {

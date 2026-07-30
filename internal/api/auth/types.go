@@ -41,8 +41,8 @@ func newUserOutput(user model.User) *UserOutput {
 		Body: UserResponse{
 			ID:        user.Id,
 			Username:  user.Username,
-			CreatedAt: user.CreatedAt,
-			UpdatedAt: user.UpdatedAt,
+			CreatedAt: user.CreatedAt.UTC(),
+			UpdatedAt: user.UpdatedAt.UTC(),
 		},
 	}
 }
