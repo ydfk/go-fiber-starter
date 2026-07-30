@@ -1,6 +1,9 @@
 # Go Fiber Starter
 
-基于 Fiber v3、Huma 和 GORM 的 Go API 启动模板。项目采用 OpenAPI 3.1 code-first：先编写 Go 类型和处理函数，运行应用后自动提供 OpenAPI 文档，不需要维护规范文件，也不会从规范反向生成业务代码。
+[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](https://go.dev/)
+[![Fiber](https://img.shields.io/badge/Fiber-v3-00ACD7)](https://docs.gofiber.io/)
+[![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1-6BA539?logo=openapiinitiative&logoColor=white)](https://spec.openapis.org/oas/v3.1.0)
+[![GORM](https://img.shields.io/badge/GORM-1.31-1B9AAA)](https://gorm.io/)
 
 <!-- README-I18N:START -->
 
@@ -8,192 +11,196 @@
 
 <!-- README-I18N:END -->
 
-## 主要特性
+一个基于 Fiber、Huma、GORM、JWT 认证和分层 YAML 配置的 code-first Go Web API 脚手架。
 
-- Fiber v3 HTTP 服务
-- Huma v2 code-first API 与 OpenAPI 3.1
-- 运行时自动提供 API 文档和 JSON/YAML 规范
-- 与前端框架无关的健康检查和认证契约
-- JWT Bearer 认证
-- GORM 官方 SQLite、PostgreSQL、MySQL 驱动
-- SQLite 使用官方 `gorm.io/driver/sqlite`
-- 分层 YAML 配置
-- Zap 日志与数据库自动迁移
-- Win11 原生开发和 Docker 热更新开发
-- Linux Alpine 多阶段生产镜像
+> [!NOTE]
+> 本仓库是四个可互操作脚手架之一。它可以通过共同的 [`CONTRACT.md`](./CONTRACT.md) 搭配 [React Starter](https://github.com/ydfk/react-starter) 或 [Vue Starter](https://github.com/ydfk/vue-starter)。
 
-## OpenAPI 3.1
+## 项目简介
 
-启动应用后可直接访问：
+Go Fiber Starter 为 Web 应用提供紧凑的后端基础。强类型 Huma Operation 会在运行时生成 OpenAPI 3.1；两个前端只依赖共同 HTTP 契约，不依赖 Go 专用实现。
 
-- 文档界面：`http://localhost:25610/docs`
-- OpenAPI 3.1 JSON：`http://localhost:25610/openapi.json`
-- OpenAPI 3.1 YAML：`http://localhost:25610/openapi.yaml`
-- OpenAPI 3.0.3 兼容输出：`/openapi-3.0.json`、`/openapi-3.0.yaml`
+## 功能特性
 
-项目没有 `docs/` 生成目录，也不需要运行 `swag init`。API 结构来自 Go 代码中的输入、输出类型及 `huma.Operation`：
+- Fiber v3 HTTP 服务与 Huma v2 code-first Operation。
+- 运行时 API 文档和 OpenAPI JSON/YAML 输出。
+- 用户注册、登录、Bearer JWT 认证和用户资料查询。
+- GORM SQLite、PostgreSQL 和 MySQL 支持。
+- 分层 YAML 配置和已忽略的本机覆盖文件。
+- Zap 日志、数据库迁移和结构化 Problem 错误。
+- macOS/Linux Shell 脚本和 Windows Batch 脚本。
+- 开发与生产 Docker 定义。
 
-```go
-huma.Register(api, huma.Operation{
-	OperationID: "get-user-profile",
-	Method:      http.MethodGet,
-	Path:        "/api/auth/profile",
-	Summary:     "获取当前用户",
-	Security: []map[string][]string{
-		{BearerAuthScheme: {}},
-	},
-}, Profile)
-```
+## 技术栈
 
-新增接口时，定义强类型输入/输出并注册处理函数即可。应用启动后，文档与规范会立即反映代码变化。
+| 领域 | 技术 |
+| --- | --- |
+| HTTP | Go 1.26、Fiber v3 |
+| API 规范 | Huma v2、OpenAPI 3.1 |
+| 持久化 | GORM、SQLite、PostgreSQL、MySQL |
+| 认证 | JWT HS256、bcrypt |
+| 配置 | Viper、YAML |
+| 可观测性 | Zap、Fiber 请求日志 |
 
 ## 快速开始
 
-### Docker 开发，推荐用于 Win11
+### 前置条件
 
-只需要 Docker Desktop，不要求 Windows 安装 GCC、Go 或 Air：
+- 使用 [mise](https://mise.jdx.dev/) 安装锁定的 Go 工具链。
+- GORM 官方 SQLite 驱动使用 CGO，因此需要 C 编译器。
+- macOS 安装 Xcode Command Line Tools；Windows 安装 MinGW-w64。
 
-```bat
-scripts\dev-docker.bat
-```
-
-等价命令：
+安装工具链：
 
 ```bash
-docker compose -f docker-compose.dev.yml up --build
+mise install
 ```
 
-源码会挂载到容器，Air 自动重新编译和启动服务。停止服务：
+在 macOS 或 Linux 运行：
 
 ```bash
-docker compose -f docker-compose.dev.yml down
+./scripts/run.sh
 ```
 
-### Win11 原生开发
-
-官方 SQLite 驱动使用 `go-sqlite3`，因此必须启用 CGO，并安装 MinGW-w64 或其他可用的 GCC。确保 `gcc.exe` 已加入 `PATH`：
-
-```powershell
-go env -w CGO_ENABLED=1
-gcc --version
-```
-
-安装 Air 后启动热更新：
-
-```powershell
-go install github.com/air-verse/air@v1.65.3
-scripts\dev.bat
-```
-
-其他脚本：
+在 Windows 运行：
 
 ```bat
-scripts\build.bat
 scripts\run.bat
-scripts\test.bat
 ```
 
-脚本会先检查 GCC；没有本机编译器时请使用 Docker 开发模式。
+默认服务地址为 `http://127.0.0.1:21000`。
 
-### 生产运行
+| 资源 | 地址 |
+| --- | --- |
+| 健康检查 | `http://127.0.0.1:21000/api/health` |
+| API 文档 | `http://127.0.0.1:21000/docs` |
+| OpenAPI 3.1 JSON | `http://127.0.0.1:21000/openapi.json` |
+| OpenAPI 3.1 YAML | `http://127.0.0.1:21000/openapi.yaml` |
 
-```bash
-docker compose up -d --build
-docker compose logs -f
-```
+OpenAPI 3.0 兼容文档还可通过 `/openapi-3.0.json` 和 `/openapi-3.0.yaml` 获取。
 
-生产镜像在 Linux Alpine 构建阶段启用 CGO，运行阶段使用非 root 用户。
+## API 契约
 
-## API
-
-| 方法 | 路径 | 说明 | 认证 |
+| 方法 | 路径 | 认证 | 成功结果 |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | 获取服务标识和健康状态 | 否 |
-| `POST` | `/api/auth/register` | 注册用户 | 否 |
-| `POST` | `/api/auth/login` | 登录并获取 JWT | 否 |
-| `GET` | `/api/auth/profile` | 获取当前用户 | Bearer JWT |
+| `GET` | `/api/health` | 否 | 服务健康状态和标识 |
+| `POST` | `/api/auth/register` | 否 | 已创建用户 |
+| `POST` | `/api/auth/login` | 否 | JWT 访问令牌 |
+| `GET` | `/api/auth/profile` | Bearer JWT | 当前用户 |
 
-Huma 会验证请求体，并返回真实 HTTP 状态码，例如 `201`、`401`、`409` 和 `422`。
+精确载荷、状态码、时间格式和错误结构定义在 [`CONTRACT.md`](./CONTRACT.md) 中，并由 Go 和 [Rust Axum Starter](https://github.com/ydfk/rust-axum-starter) 共同实现。
 
-## 配置
+## 配置说明
 
-基础配置位于 `config/config.yaml`。加载顺序如下，后加载的文件覆盖前面的值：
+配置按具体程度从低到高依次加载：
 
 1. `config/config.yaml`
 2. `config/config.<env>.yaml`
 3. `config/config.local.yaml`
 4. `config/config.<env>.local.yaml`
 
-本机私有配置可参考 `config/config.local.yaml.example`。
+根据仓库示例创建本机私有覆盖：
+
+```bash
+cp config/config.local.yaml.example config/config.local.yaml
+```
 
 ```yaml
 app:
-  port: "25610"
-  env: "development"
+  port: "21000"
 jwt:
-  secret: "replace-in-production"
-  expiration: 604800
+  secret: "replace-with-a-long-random-secret"
 database:
   driver: "sqlite"
-  path: "data/db.sqlite"
+  path: "data/db.local.sqlite"
   dsn: ""
 ```
 
-数据库 `driver` 支持 `sqlite`、`postgres`、`postgresql` 和 `mysql`。
+> [!WARNING]
+> 仓库中的 JWT 值只用于本地开发。部署服务前，必须通过已忽略的本机配置文件替换它。
+
+数据库驱动名支持 `sqlite`、`postgres`、`postgresql` 和 `mysql`。
+
+## 前端组合
+
+两个前端都使用 Alova，无需修改应用代码即可连接此后端。在选定前端中创建已忽略的 `.env.development.local`：
+
+```dotenv
+VITE_USE_MOCK=false
+VITE_PROXY_HOST=http://127.0.0.1:21000
+```
+
+默认本机组合是运行在 `http://127.0.0.1:20000` 的 React 和运行在 `http://127.0.0.1:21000` 的 Go。Vue 只需修改 `VITE_PROXY_HOST` 也可使用同一后端。
+
+## 跨平台脚本
+
+| 任务 | macOS/Linux | Windows |
+| --- | --- | --- |
+| 运行 | `./scripts/run.sh` | `scripts\run.bat` |
+| 测试与 vet | `./scripts/test.sh` | `scripts\test.bat` |
+| 编译 | `./scripts/build.sh` | `scripts\build.bat` |
+| 构建 Docker 镜像 | `./scripts/docker-build.sh` | `scripts\docker-build.bat` |
+
+编译产物在 macOS/Linux 为 `bin/go-fiber-starter`，在 Windows 为 `bin\go-fiber-starter.exe`。
+
+Windows 还提供用于 Air 热更新的 `scripts\dev.bat`，以及用于 Docker 开发的 `scripts\dev-docker.bat`。
+
+## Docker
+
+使用带环境检查的辅助脚本构建：
+
+```bash
+./scripts/docker-build.sh go-fiber-starter:local
+```
+
+按照当前提交配置所使用的端口运行镜像：
+
+```bash
+docker run --rm -p 21000:21000 go-fiber-starter:local
+```
+
+> [!IMPORTANT]
+> 当前 Dockerfile 和 Compose 元数据暴露 `25610`，而 `config/config.yaml` 监听 `21000`。端口发布不依赖 `EXPOSE`，所以上面的直接命令可以工作。使用任一 Compose 文件时，请统一端口映射，或提供监听 `25610` 的本机配置。
+
+需要不同镜像源时，可以覆盖 Docker 构建参数 `GOPROXY` 和 `APK_MIRROR`。
 
 ## 项目结构
 
 ```text
 go-fiber-starter/
-├── cmd/                         # 应用入口与 Huma 初始化
-├── config/                      # YAML 配置
-├── internal/
-│   ├── api/auth/
-│   │   ├── handler.go           # 强类型处理函数
-│   │   ├── middleware.go        # Huma JWT 中间件
-│   │   ├── router.go            # code-first Operation 注册
-│   │   └── types.go             # OpenAPI 输入/输出模型
-│   ├── model/                   # 数据模型
-│   └── service/                 # 业务服务
-├── pkg/                         # 配置、数据库、日志和工具
-├── scripts/                     # Win11 开发脚本
-├── Dockerfile                   # Linux 生产镜像
-├── Dockerfile.dev               # CGO + Air 开发镜像
-├── docker-compose.yml           # 生产运行
-└── docker-compose.dev.yml       # 开发热更新
+├── cmd/                    # Process startup and API wiring
+├── config/                 # Defaults and local YAML examples
+├── internal/api/           # Health and authentication operations
+├── internal/model/         # GORM models
+├── internal/service/       # Business services
+├── pkg/                    # Config, database, logging, utilities
+├── scripts/                # macOS/Linux and Windows entrypoints
+├── Dockerfile              # Production image
+├── Dockerfile.dev          # Air development image
+└── docker-compose*.yml     # Development and production Compose files
 ```
 
-## 测试
-
-Win11 原生环境需要 GCC：
+## 开发检查
 
 ```bash
-go test ./...
-go vet ./...
+./scripts/test.sh
+./scripts/build.sh
 ```
 
-不安装 GCC 时可直接在开发镜像中验证：
+测试覆盖配置加载、数据库初始化、认证、健康检查、HTTP 状态行为和生成的 OpenAPI 3.1 路由。
 
-```powershell
-docker run --rm -e CGO_ENABLED=1 `
-  -v "${PWD}:/app" -w /app go-fiber-starter:dev `
-  sh -c "go test ./... && go vet ./..."
-```
+## 常见问题
 
-测试覆盖健康检查、认证流程、JWT 校验、数据库配置，以及自动生成的 OpenAPI 3.1 规范和文档路由。跨技术栈的精确兼容规则见 [`CONTRACT.md`](CONTRACT.md)。
+### CGO 或编译器错误
 
-## 依赖选择
+在 macOS/Linux 运行 `./scripts/check-cgo.sh`，在 Windows 运行 `scripts\check-cgo.bat`。执行原生 SQLite 编译前需要安装受支持的 C 编译器。
 
-- `github.com/danielgtaylor/huma/v2`：直接适配 Fiber v3，运行时生成 OpenAPI 3.1。
-- `gorm.io/driver/sqlite`：GORM 官方维护的 SQLite 驱动；需要 CGO。
-- `gorm.io/driver/postgres`、`gorm.io/driver/mysql`：保留官方数据库驱动。
-- 不再使用 Swaggo、Swagger 2 生成文件、Fiber contrib JWT 和 `github.com/glebarez/sqlite`。
+### 端口已被占用
 
-Docker 构建参数 `GOPROXY` 和 `APK_MIRROR` 均可覆盖：
+启动另一个后端前检查当前监听进程：
 
 ```bash
-docker build \
-  --build-arg GOPROXY=https://proxy.golang.org,direct \
-  --build-arg APK_MIRROR=dl-cdn.alpinelinux.org \
-  -t go-fiber-starter .
+lsof -nP -iTCP:21000 -sTCP:LISTEN
 ```
+
+如果其他进程已占用端口，请在 `config/config.local.yaml` 中修改 `app.port`。
