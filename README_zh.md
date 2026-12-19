@@ -1,6 +1,6 @@
 # Go Fiber Starter
 
-[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](https://go.dev/)
+[![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 [![Fiber](https://img.shields.io/badge/Fiber-v3-00ACD7)](https://docs.gofiber.io/)
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1-6BA539?logo=openapiinitiative&logoColor=white)](https://spec.openapis.org/oas/v3.1.0)
 [![GORM](https://img.shields.io/badge/GORM-1.31-1B9AAA)](https://gorm.io/)
@@ -35,7 +35,7 @@ Go Fiber Starter 为 Web 应用提供紧凑的后端基础。强类型 Huma Oper
 
 | 领域 | 技术 |
 | --- | --- |
-| HTTP | Go 1.26、Fiber v3 |
+| HTTP | Go 1.27、Fiber v3 |
 | API 规范 | Huma v2、OpenAPI 3.1 |
 | 持久化 | GORM、SQLite、PostgreSQL、MySQL |
 | 认证 | JWT HS256、bcrypt |
@@ -160,7 +160,7 @@ docker run --rm -p 21000:21000 go-fiber-starter:local
 ```
 
 > [!IMPORTANT]
-> 当前 Dockerfile 和 Compose 元数据暴露 `25610`，而 `config/config.yaml` 监听 `21000`。端口发布不依赖 `EXPOSE`，所以上面的直接命令可以工作。使用任一 Compose 文件时，请统一端口映射，或提供监听 `25610` 的本机配置。
+> 两份 Compose 文件都映射 `21000:21000`。如果覆盖 `app.port`，请同步修改映射中的容器端口。
 
 需要不同镜像源时，可以覆盖 Docker 构建参数 `GOPROXY` 和 `APK_MIRROR`。
 

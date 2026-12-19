@@ -1,6 +1,6 @@
 # Go Fiber Starter
 
-[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](https://go.dev/)
+[![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 [![Fiber](https://img.shields.io/badge/Fiber-v3-00ACD7)](https://docs.gofiber.io/)
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1-6BA539?logo=openapiinitiative&logoColor=white)](https://spec.openapis.org/oas/v3.1.0)
 [![GORM](https://img.shields.io/badge/GORM-1.31-1B9AAA)](https://gorm.io/)
@@ -35,7 +35,7 @@ Go Fiber Starter provides a compact backend foundation for web applications. Typ
 
 | Area | Technology |
 | --- | --- |
-| HTTP | Go 1.26, Fiber v3 |
+| HTTP | Go 1.27, Fiber v3 |
 | API schema | Huma v2, OpenAPI 3.1 |
 | Persistence | GORM, SQLite, PostgreSQL, MySQL |
 | Authentication | JWT HS256, bcrypt |
@@ -160,7 +160,7 @@ docker run --rm -p 21000:21000 go-fiber-starter:local
 ```
 
 > [!IMPORTANT]
-> The current Dockerfile and Compose metadata expose port `25610`, while `config/config.yaml` listens on `21000`. Port publishing does not depend on `EXPOSE`, so the direct command above works. If you use either Compose file, align its port mapping or provide a local configuration that listens on `25610`.
+> Both Compose files publish `21000:21000`. If you override `app.port`, adjust the container port in the mapping too.
 
 Docker build arguments `GOPROXY` and `APK_MIRROR` can be overridden when a different mirror is required.
 

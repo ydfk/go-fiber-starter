@@ -15,6 +15,8 @@
 
 # 临时数据库文件 (如果有需要持久化的数据，应该使用volumes)
 /data/db.sqlite
+/config/config.local.yaml
+/config/config.*.local.yaml
 
 # IDE和编辑器相关
 .idea

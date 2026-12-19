@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile.dev
     container_name: go-fiber-api-dev
     ports:
-      - "25610:25610"
+      - "21000:21000"
     volumes:
       - .:/app
       - go-mod-cache:/go/pkg/mod

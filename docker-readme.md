@@ -21,10 +21,10 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-默认端口为 `25610`：
+默认端口为 `21000`：
 
-- API 文档：`http://localhost:25610/docs`
-- OpenAPI 3.1：`http://localhost:25610/openapi.yaml`
+- API 文档：`http://localhost:21000/docs`
+- OpenAPI 3.1：`http://localhost:21000/openapi.yaml`
 
 生产镜像使用多阶段构建。构建阶段启用 CGO 编译官方 SQLite 驱动，运行阶段只保留应用、配置、CA 证书和时区数据，并使用非 root 用户。
 

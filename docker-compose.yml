@@ -6,7 +6,7 @@ services:
     container_name: go-fiber-api
     restart: unless-stopped
     ports:
-      - "25610:25610"
+      - "21000:21000"
     volumes:
       # 持久化数据卷
       - app-data:/app/data

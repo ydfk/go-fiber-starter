@@ -1,4 +1,4 @@
-FROM golang:1.26-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 
 ARG GOPROXY=https://goproxy.cn,direct
 ARG APK_MIRROR=mirrors.aliyun.com
@@ -15,7 +15,7 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=1 GOOS=linux go build -trimpath -ldflags="-s -w" -o main ./cmd
 
-FROM alpine:3.23
+FROM alpine:3.25.1
 
 ARG APK_MIRROR=mirrors.aliyun.com
 
@@ -37,6 +37,6 @@ RUN mkdir -p /app/data /app/log && \
 
 USER appuser
 
-EXPOSE 25610
+EXPOSE 21000
 
 CMD ["./main"]
